@@ -75,7 +75,7 @@ The project is an academic study and a deployed application. It does not fetch l
 - **Interactive atlas** of all 419 cells, switchable between daily rainfall and onset regime, with a selected-cell marker.
 - **Rainfall monitoring**: daily rainfall, monthly distribution, June–September totals by year and dry-spell analysis.
 - **Data provenance**: the interface states that the data is a historical replay and lists which sources are connected and which are not.
-- **Responsive dark interface** that works on desktop and phone widths.
+- **Responsive light interface** that works on desktop and phone widths.
 
 ## Screenshots
 

@@ -10,7 +10,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from dashboard.services.data_loader import get_cell_onset_history, load_baselines
-from dashboard.utils.chart_theme import PLOTLY_LAYOUT, render_chart
+from dashboard.utils.chart_theme import CHART_DANGER, CHART_PRIMARY, CHART_PRIMARY_SOFT, INK_2, PLOTLY_LAYOUT, render_chart
 from dashboard.utils.formatting import doy_to_date_str
 
 
@@ -71,9 +71,9 @@ def _render_onset_timeline(history: pd.DataFrame, cell: pd.Series) -> None:
             x=confirmed["year"],
             y=confirmed["confirmed_onset_doy"],
             mode="markers+lines",
-            marker=dict(size=9, color="#86C9C2", symbol="circle", line=dict(color="#E4EEE7", width=1.2)),
-            line=dict(color="#639C94", width=1.4),
-            name="Confirmed Onset",
+            marker=dict(size=9, color=CHART_PRIMARY, line=dict(color="#FFFFFF", width=2)),
+            line=dict(color=CHART_PRIMARY_SOFT, width=2),
+            name="Confirmed onset",
             hovertemplate="Year %{x}: DOY %{y:.0f} (" +
                           confirmed["confirmed_onset_doy"].apply(
                               lambda d: doy_to_date_str(d) if d == d else "—"
@@ -87,30 +87,26 @@ def _render_onset_timeline(history: pd.DataFrame, cell: pd.Series) -> None:
             x=no_det["year"],
             y=[212] * len(no_det),  # July 31 DOY as placeholder
             mode="markers",
-            marker=dict(size=10, color="#DC2626", symbol="x"),
-            name="No Detection",
+            marker=dict(size=10, color=CHART_DANGER, symbol="x"),
+            name="No detection",
             hovertemplate="Year %{x}: No confirmed onset detected<extra></extra>",
         ))
 
     # Median line
-    fig.add_hline(y=median_doy, line_dash="dash", line_color="#D97706",
-                  annotation_text=f"Median {doy_to_date_str(median_doy)} · DOY {median_doy:.0f}")
+    fig.add_hline(y=median_doy, line_width=1, line_color=INK_2)
 
     fig.update_layout(
         **PLOTLY_LAYOUT,
-        title="Local onset date by year, 2001–2023",
+        title=dict(text="Local onset date by year, 2001–2023",
+                   subtitle_text=f"Line marks the median, {doy_to_date_str(median_doy)} (DOY {median_doy:.0f})"),
         yaxis=dict(
-            title="Local onset date",
             range=[140, 220],
             tickmode="array",
             tickvals=list(range(140, 221, 10)),
             ticktext=[doy_to_date_str(d) for d in range(140, 221, 10)],
-            gridcolor="#F1F5F9",
-            linecolor="#E2E8F0",
         ),
-        xaxis=dict(title="Year", gridcolor="#F1F5F9", linecolor="#E2E8F0"),
-        height=390,
-        margin=dict(l=58, r=28, t=56, b=56),
+        xaxis=dict(range=[2000.5, 2023.5]),
+        height=420,
     )
     render_chart(fig)
 

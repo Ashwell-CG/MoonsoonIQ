@@ -8,17 +8,23 @@ import streamlit as st
 
 from dashboard.components.advisory_panel import _get_engine
 from dashboard.components.provenance import PROVENANCE_SOURCES, render_data_integrity_notice
-from dashboard.components.rainfall_atlas import atlas_rows, render_atlas, replay_day
+from dashboard.components.rainfall_atlas import atlas_rows, render_atlas, replay_day, season_strip
 from dashboard.services.dashboard_service import get_cell_advisory_data
-from dashboard.services.data_loader import load_onset_dataset
+from dashboard.services.data_loader import get_cell_rainfall_series, load_onset_dataset
 from dashboard.utils.constants import ADVISORY_STATE_COLORS, STUDY_YEAR_END, STUDY_YEAR_START
-from dashboard.utils.formatting import doy_to_date_str, format_cell_dropdown_label, format_mm
+from dashboard.utils.formatting import doy_to_date, doy_to_date_str, format_cell_dropdown_label, format_mm
+
+
+def onset_doy(row, year):
+    return load_onset_dataset().confirmed_onset_doy.sel(year=year, lat=row.latitude, lon=row.longitude).item()
+
+
+def place_name(row):
+    return row.cell_id if pd.isna(row.district) or row.district == "Unknown" else str(row.district)
 
 
 def render_record(row, day):
-    district = str(row.district)
-    place = district if pd.notna(row.district) and district != "Unknown" else row.cell_id
-    st.html(f'<header class="guide-record"><small>Selected grid cell</small><h2>{escape(place)}</h2>'
+    st.html(f'<header class="guide-record"><small>Selected grid cell</small><h2>{escape(place_name(row))}</h2>'
             f'<div>{row.cell_id} &nbsp;·&nbsp; {row.latitude:.2f}°N, {row.longitude:.2f}°E</div></header>')
     iso = day.isoformat()
     observations = [(d, r) for d, r in get_cell_advisory_data(row.cell_id, day.year) if d <= iso]
@@ -29,7 +35,7 @@ def render_record(row, day):
             data_provenance="Historical Replay (IMD 0.25° Gridded 2001-2023)",
         )
     status = report.advisory_state.value.capitalize() if report else "No observations available"
-    color = ADVISORY_STATE_COLORS.get(report.advisory_state.value, "#9db0a6") if report else "#9db0a6"
+    color = ADVISORY_STATE_COLORS.get(report.advisory_state.value, "#5F6E79") if report else "#5F6E79"
     st.html(f'<section class="guide-advice" style="--state:{color}"><small>Sowing advisory · {day:%d %b %Y}</small>'
             f'<strong>{escape(status)}</strong>'
             '<p>Rainfall thresholds are experimental proxies for topsoil wetting and cannot guarantee crop establishment. Use local KVK and SAU guidance.</p></section>')
@@ -52,7 +58,7 @@ def render_record(row, day):
             for recommendation in report.contingency_recommendations or []:
                 st.write(recommendation)
 
-    onset = load_onset_dataset().confirmed_onset_doy.sel(year=day.year, lat=row.latitude, lon=row.longitude).item()
+    onset = onset_doy(row, day.year)
     onset_label = doy_to_date_str(onset, day.year) if pd.notna(onset) else "No confirmed onset"
     st.html(f'<dl class="guide-values"><div><dt>Daily rainfall · {day:%d %b}</dt><dd>{row.amount}</dd></div>'
             f'<div><dt>{day.year} onset · retrospective</dt><dd>{onset_label}</dd></div>'
@@ -63,9 +69,9 @@ def render_record(row, day):
 
 def render_field_guide(selector, total_confirmed):
     st.html(Path(__file__).with_name("field_guide.css"))
-    st.html('<header class="guide-title"><div>MonsoonIQ &nbsp;/&nbsp; Historical replay</div>'
+    st.html('<header class="guide-title">'
             '<h1>Maharashtra monsoon field guide</h1>'
-            '<p>IMD 0.25° gridded rainfall &nbsp;·&nbsp; 2001–2023</p></header>')
+            '<p>Historical replay of IMD 0.25° gridded rainfall, 2001–2023</p></header>')
     with st.container(key="guide_controls"):
         place, season, replay, filters = st.columns([2.3, 1, 1, .8], vertical_alignment="bottom")
         with filters.popover("Filters"):
@@ -93,11 +99,14 @@ def render_field_guide(selector, total_confirmed):
     st.session_state.selected_year = year
     rows = atlas_rows(rows, day)
     with st.container(key="guide_spread"):
-        record, atlas = st.columns([1, 1.9], gap="medium")
+        record, atlas = st.columns([1, 2.5], gap="large")
         with record, st.container(key="guide_record"):
             render_record(rows.loc[selected], day)
         with atlas, st.container(key="guide_atlas"):
             render_atlas(rows, selected, day)
+            row = rows.loc[selected]
+            st.html(season_strip(get_cell_rainfall_series(row.latitude, row.longitude, year), year, day,
+                                 doy_to_date(onset_doy(row, year), year), place_name(row)))
     with st.expander("Data sources and availability"):
         st.write(f"{len(selector)} grid cells · {len(years)} study years · {selector.regime.nunique()} onset regimes · "
                  f"{total_confirmed:,} confirmed onsets across {len(selector) * len(years):,} cell-years.")

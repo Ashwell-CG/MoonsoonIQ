@@ -1,10 +1,12 @@
 [theme]
-base = "dark"
-primaryColor = "#86C9C2"
-backgroundColor = "#202826"
-secondaryBackgroundColor = "#2B3832"
-textColor = "#EDF1EC"
-font = "sans serif"
+base = "light"
+primaryColor = "#1F5FA6"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F6F8"
+textColor = "#14212B"
+borderColor = "#D5DCE1"
+baseRadius = "4px"
+font = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&display=swap"
 
 [server]
 headless = true

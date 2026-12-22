@@ -23,13 +23,17 @@ REGIME_CHART_LABELS = {
 }
 
 
+# Fills light enough to need dark text on top
+LIGHT_REGIMES = {"Early Maritime & Western Ghats", "Interior Semi-Arid Transition"}
+
+
 def render_regime_analysis(*, show_heading: bool = True) -> None:
     """Render the full regime comparison section."""
     if show_heading:
         st.markdown("### Regime analysis · Maharashtra")
 
     st.caption(
-        "Four K-Means onset regimes discovered from nine historical onset-dynamics features "
+        "Four K-Means onset regimes found from nine historical onset-dynamics features "
         "across the 419-cell Maharashtra study domain."
     )
 
@@ -63,23 +67,27 @@ def _render_overview(regimes: pd.DataFrame) -> None:
         fig.add_trace(go.Bar(
             y=[""], x=[row["cell_count"]], orientation="h",
             name=REGIME_SHORT_NAMES.get(name, name),
-            marker=dict(color=REGIME_COLORS.get(name, "#9db0a6"), line=dict(width=1, color="#28322e")),
+            marker=dict(color=REGIME_COLORS.get(name, "#5F6E79"), line=dict(width=2, color="#FFFFFF")),
+            text=f"{REGIME_SHORT_NAMES.get(name, name)}<br>{float(row['pct_of_total']):.1f}%",
+            textposition="inside", insidetextanchor="middle", textangle=0,
+            textfont=dict(color="#14212B" if name in LIGHT_REGIMES else "#FFFFFF", size=13),
             hovertemplate=f"{REGIME_SHORT_NAMES.get(name, name)}: %{{x}} cells ({float(row['pct_of_total']):.1f}%)<extra></extra>",
         ))
     fig.update_layout(
         **PLOTLY_LAYOUT,
         title=f"Share of {total} grid cells by onset regime",
-        barmode="stack", height=152, showlegend=False,
-        margin=dict(l=16, r=16, t=48, b=24),
-        xaxis=dict(range=[0, total], showgrid=False, showticklabels=False, zeroline=False),
-        yaxis=dict(showgrid=False, showticklabels=False),
+        barmode="stack", height=136, showlegend=False, bargap=0,
+        uniformtext=dict(minsize=12, mode="hide"),
+        margin=dict(l=0, r=0, t=48, b=8),
+        xaxis=dict(range=[0, total], showgrid=False, showticklabels=False, showline=False, zeroline=False),
+        yaxis=dict(showgrid=False, showticklabels=False, showline=False),
     )
     render_chart(fig)
 
     cards = []
     for row in regimes.to_dict("records"):
         name = row["regime_kmeans"]
-        color = REGIME_COLORS.get(name, "#9db0a6")
+        color = REGIME_COLORS.get(name, "#5F6E79")
         cards.append(
             f'<article class="miq-regime-card" style="--miq-regime:{color};">'
             f'<div class="miq-regime-name">{escape(REGIME_SHORT_NAMES.get(name, name))}</div>'
@@ -123,27 +131,28 @@ def _render_onset_comparison(regimes: pd.DataFrame) -> None:
     """
     short_names = [REGIME_SHORT_NAMES.get(r, r) for r in regimes["regime_kmeans"]]
     chart_names = [REGIME_CHART_LABELS.get(r, r) for r in regimes["regime_kmeans"]]
-    colors = [REGIME_COLORS.get(r, "#9E9E9E") for r in regimes["regime_kmeans"]]
+    colors = [REGIME_COLORS.get(r, "#5F6E79") for r in regimes["regime_kmeans"]]
 
     c1, c2 = st.columns(2)
 
     with c1:
-        # Median onset DOY grouped bar
+        # Dates have no zero, so mark positions on a date axis instead of drawing bars
         fig1 = go.Figure()
-        fig1.add_trace(go.Bar(
-            x=chart_names,
-            y=regimes["median_onset_doy"],
-            marker_color=colors,
+        fig1.add_trace(go.Scatter(
+            x=regimes["median_onset_doy"], y=chart_names,
+            mode="markers+text",
+            marker=dict(color=colors, size=14, symbol="square"),
             customdata=short_names,
             text=[doy_to_date_str(d) for d in regimes["median_onset_doy"]],
-            textposition="outside",
-            hovertemplate="%{customdata}: DOY %{y:.0f} (%{text})<extra></extra>",
+            textposition="top center",
+            hovertemplate="%{customdata}: DOY %{x:.0f} (%{text})<extra></extra>",
         ))
+        ticks = list(range(152, 177, 7))
         fig1.update_layout(
             **PLOTLY_LAYOUT,
             title="Median onset date",
-            yaxis_title="Day of year",
-            xaxis=dict(title="Regime", tickangle=0, tickfont=dict(size=11), automargin=True),
+            xaxis=dict(range=[150, 175], tickvals=ticks, ticktext=[doy_to_date_str(d) for d in ticks]),
+            yaxis=dict(autorange="reversed"),
             height=340,
         )
         render_chart(fig1)
@@ -162,9 +171,9 @@ def _render_onset_comparison(regimes: pd.DataFrame) -> None:
         ))
         fig2.update_layout(
             **PLOTLY_LAYOUT,
-            title="Historical onset variability",
-            yaxis_title="Standard deviation (days)",
-            xaxis=dict(title="Regime", tickangle=0, tickfont=dict(size=11), automargin=True),
+            title="Historical onset variability, standard deviation in days",
+            yaxis=dict(showticklabels=False, showgrid=False, showline=False),
+            xaxis=dict(tickangle=0),
             height=340,
         )
         render_chart(fig2)
@@ -178,7 +187,7 @@ def _render_rainfall_comparison(regimes: pd.DataFrame) -> None:
     """
     short_names = [REGIME_SHORT_NAMES.get(r, r) for r in regimes["regime_kmeans"]]
     chart_names = [REGIME_CHART_LABELS.get(r, r) for r in regimes["regime_kmeans"]]
-    colors = [REGIME_COLORS.get(r, "#9E9E9E") for r in regimes["regime_kmeans"]]
+    colors = [REGIME_COLORS.get(r, "#5F6E79") for r in regimes["regime_kmeans"]]
 
     c1, c2 = st.columns(2)
 
@@ -196,9 +205,9 @@ def _render_rainfall_comparison(regimes: pd.DataFrame) -> None:
         ))
         fig1.update_layout(
             **PLOTLY_LAYOUT,
-            title="Mean June rainfall",
-            yaxis_title="Rainfall (mm)",
-            xaxis=dict(title="Regime", tickangle=0, tickfont=dict(size=11), automargin=True),
+            title="Mean June rainfall in mm",
+            yaxis=dict(showticklabels=False, showgrid=False, showline=False),
+            xaxis=dict(tickangle=0),
             height=340,
         )
         render_chart(fig1)
@@ -217,16 +226,18 @@ def _render_rainfall_comparison(regimes: pd.DataFrame) -> None:
         ))
         fig2.update_layout(
             **PLOTLY_LAYOUT,
-            title="Mean post-onset dry spell",
-            yaxis_title="Consecutive dry days",
-            xaxis=dict(title="Regime", tickangle=0, tickfont=dict(size=11), automargin=True),
+            title="Mean post-onset dry spell in consecutive days",
+            yaxis=dict(showticklabels=False, showgrid=False, showline=False),
+            xaxis=dict(tickangle=0),
             height=340,
         )
         render_chart(fig2)
 
     # Highlight agricultural risk caveat
-    st.info(
+    st.markdown(
+        '<div class="miq-analysis-note">'
         "Rain-Shadow High-Volatility has the highest post-candidate break frequency: "
         "39.13% historical break probability after 50 mm. This is why its sowing trigger "
-        "uses the two-stage 75 mm active wetting-cycle requirement."
+        "uses the two-stage 75 mm active wetting-cycle requirement.</div>",
+        unsafe_allow_html=True,
     )

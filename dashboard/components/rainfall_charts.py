@@ -13,7 +13,15 @@ import streamlit as st
 
 from dashboard.services.data_loader import get_cell_rainfall_series, get_jjas_rainfall
 from dashboard.services.dashboard_service import get_monthly_rainfall
-from dashboard.utils.chart_theme import PLOTLY_LAYOUT, render_chart
+from dashboard.utils.chart_theme import (
+    CHART_DANGER,
+    CHART_PRIMARY,
+    CHART_PRIMARY_SOFT,
+    CHART_WARNING,
+    INK_2,
+    PLOTLY_LAYOUT,
+    render_chart,
+)
 from dashboard.utils.formatting import format_mm
 
 
@@ -37,7 +45,7 @@ def render_rainfall_charts(
     )
 
     tab_daily, tab_monthly, tab_annual, tab_dryspell = st.tabs(
-        ["Daily Rainfall", "Monthly Distribution", "Annual JJAS Trend", "Dry Spell Analysis"]
+        ["Daily rainfall", "Monthly rainfall", "By year", "Dry spells"]
     )
 
     with tab_daily:
@@ -64,21 +72,19 @@ def _render_daily_chart(lat: float, lon: float, year: int) -> None:
     fig = go.Figure()
     fig.add_trace(go.Bar(
         x=df["date"], y=df["rainfall_mm"].clip(lower=0),
-        marker_color="#0284C7",
+        marker_color=CHART_PRIMARY,
         name="Daily Rainfall",
         hovertemplate="%{x|%b %d}: %{y:.1f} mm<extra></extra>",
     ))
 
     # Annotate wet day threshold
-    fig.add_hline(y=2.5, line_dash="dot", line_color="#D97706",
-                  annotation_text="Wet day (2.5 mm)", annotation_position="top left")
+    fig.add_hline(y=2.5, line_width=1, line_color=INK_2)
 
     fig.update_layout(
         **PLOTLY_LAYOUT,
-        title=f"Daily rainfall · 15 May – 15 Oct {year}",
-        xaxis_title="Date",
-        yaxis_title="Rainfall (mm)",
-        height=350,
+        title=dict(text=f"Daily rainfall in mm, 15 May – 15 Oct {year}",
+                   subtitle_text="Line marks a wet day, 2.5 mm"),
+        height=400,
     )
     render_chart(fig)
 
@@ -105,26 +111,20 @@ def _render_monthly_chart(lat: float, lon: float, year: int) -> None:
     fig = go.Figure()
     fig.add_trace(go.Bar(
         x=monthly["month_name"], y=monthly["total_mm"],
-        marker_color="#0284C7",
-        name="Total Rainfall",
-        hovertemplate="%{x}: %{y:.0f} mm<extra></extra>",
-    ))
-    fig.add_trace(go.Scatter(
-        x=monthly["month_name"], y=monthly["wet_days"],
-        mode="markers+lines",
-        marker=dict(color="#D97706", size=8),
-        line=dict(color="#D97706", width=2),
-        name="Wet Days",
-        yaxis="y2",
-        hovertemplate="%{x}: %{y} wet days<extra></extra>",
+        marker_color=CHART_PRIMARY,
+        customdata=monthly["wet_days"],
+        hovertemplate="%{x}: %{y:.0f} mm, %{customdata} wet days<extra></extra>",
     ))
 
     fig.update_layout(
         **PLOTLY_LAYOUT,
-        title=f"Monthly rainfall · {year}",
-        yaxis_title="Rainfall (mm)",
-        yaxis2=dict(title="Wet days", overlaying="y", side="right", gridcolor="rgba(0,0,0,0)"),
-        height=350,
+        title=f"Monthly rainfall in mm, {year}",
+        xaxis=dict(
+            title="Number of wet days under each month",
+            tickmode="array", tickvals=monthly["month_name"],
+            ticktext=[f"{m}<br>{d}" for m, d in zip(monthly["month_name"], monthly["wet_days"])],
+        ),
+        height=400,
     )
     render_chart(fig)
 
@@ -136,22 +136,20 @@ def _render_jjas_trend(lat: float, lon: float) -> None:
     mean_val = jjas["jjas_rainfall_mm"].mean()
 
     fig = go.Figure()
-    colors = ["#0284C7" if v >= mean_val else "#BAE6FD" for v in jjas["jjas_rainfall_mm"]]
+    colors = [CHART_PRIMARY if v >= mean_val else CHART_PRIMARY_SOFT for v in jjas["jjas_rainfall_mm"]]
 
     fig.add_trace(go.Bar(
         x=jjas["year"], y=jjas["jjas_rainfall_mm"],
         marker_color=colors,
         hovertemplate="%{x}: %{y:.0f} mm<extra></extra>",
     ))
-    fig.add_hline(y=mean_val, line_dash="dash", line_color="#D97706",
-                  annotation_text=f"Mean {mean_val:,.0f} mm")
+    fig.add_hline(y=mean_val, line_width=1, line_color=INK_2)
 
     fig.update_layout(
         **PLOTLY_LAYOUT,
-        title="June–September rainfall by year, 2001–2023",
-        xaxis_title="Year",
-        yaxis_title="June–September rainfall (mm)",
-        height=350,
+        title=dict(text="June–September rainfall in mm, 2001–2023",
+                   subtitle_text=f"Line marks the mean, {mean_val:,.0f} mm. Darker years are above it"),
+        height=400,
     )
     render_chart(fig)
 
@@ -180,18 +178,19 @@ def _render_dryspell_chart(lat: float, lon: float, year: int) -> None:
         fig.add_trace(go.Bar(
             x=list(range(1, len(spells) + 1)),
             y=spells,
-            marker_color=["#DC2626" if s >= 7 else "#D97706" if s >= 4 else "#0284C7" for s in spells],
+            width=0.5,
+            marker_color=[CHART_DANGER if s >= 7 else CHART_WARNING if s >= 4 else CHART_PRIMARY_SOFT for s in spells],
             hovertemplate="Spell %{x}: %{y} dry days<extra></extra>",
         ))
-        fig.add_hline(y=7, line_dash="dot", line_color="#DC2626",
-                      annotation_text="Desiccation risk, 7 days")
+        fig.add_hline(y=7, line_width=1, line_color=CHART_DANGER)
 
         fig.update_layout(
             **PLOTLY_LAYOUT,
-            title=f"Dry spells · June–July {year}",
-            xaxis_title="Spell",
-            yaxis_title="Duration (days)",
-            height=300,
+            title=dict(text=f"Length of each dry spell in days, June–July {year}",
+                       subtitle_text="Line marks desiccation risk, 7 days"),
+            xaxis=dict(title="Spell, in order", dtick=1),
+            yaxis_rangemode="tozero",
+            height=360,
         )
         render_chart(fig)
 

@@ -215,16 +215,15 @@ def main() -> None:
 
     # 3. Provenance Banner
     if guide_analysis:
-        section_label = "All sections" if comprehensive else "Maharashtra field guide"
         title = "Maharashtra monsoon field guide" if comprehensive else nav_section.capitalize()
         period = "Onset history 2001–2023" if nav_section == "Monsoon Onset Analysis" else f"Study year {selected_year}"
         context = (f"{len(df_baselines)} grid cells across Maharashtra"
                    if nav_section == "Regime Analysis"
                    else f"{escape(str(cell_info['district']))} · {selected_cell} · {period}")
         st.html(
-            f'<header class="guide-title all-guide"><div>MonsoonIQ &nbsp;/&nbsp; {section_label}</div>'
+            f'<header class="guide-title all-guide">'
             f'<h1>{title}</h1>'
-            '<p>Historical replay · IMD 0.25° gridded rainfall · 2001–2023</p>'
+            '<p>Historical replay of IMD 0.25° gridded rainfall, 2001–2023</p>'
             f'<div class="all-place">{context}</div></header>'
         )
     else:

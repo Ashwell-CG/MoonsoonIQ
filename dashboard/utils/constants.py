@@ -10,10 +10,10 @@ from typing import Dict
 # ── Regime Color Palette ─────────────────────────────────────────────────────
 # Regime palette: four clearly separable hues on a light basemap.
 REGIME_COLORS: Dict[str, str] = {
-    "Core Interior Synchronized": "#7fa8c9",        # basalt slate blue
-    "Rain-Shadow High-Volatility": "#d0875c",       # laterite
-    "Early Maritime & Western Ghats": "#5fae94",    # Ghats forest
-    "Interior Semi-Arid Transition": "#c8b26a",     # ochre
+    "Core Interior Synchronized": "#6F55A8",        # jamun; blue is reserved for rain
+    "Rain-Shadow High-Volatility": "#A3371F",       # laterite
+    "Early Maritime & Western Ghats": "#3AA58C",    # Ghats forest
+    "Interior Semi-Arid Transition": "#C08A1E",     # ochre
 }
 
 REGIME_SHORT_NAMES: Dict[str, str] = {
@@ -25,11 +25,11 @@ REGIME_SHORT_NAMES: Dict[str, str] = {
 
 # Advisory state colors
 ADVISORY_STATE_COLORS: Dict[str, str] = {
-    "RAINFALL CRITERIA MET": "#6cc08f",
-    "CAUTION": "#d9a54a",
-    "HIGH RISK": "#e0705f",
-    "INSUFFICIENT DATA": "#9db0a6",
-    "MONITORING": "#86c9c2",
+    "RAINFALL CRITERIA MET": "#2B7A4B",
+    "CAUTION": "#A86A00",
+    "HIGH RISK": "#B3361E",
+    "INSUFFICIENT DATA": "#5F6E79",
+    "MONITORING": "#1F5FA6",
 }
 
 # ── Map Settings ─────────────────────────────────────────────────────────────
