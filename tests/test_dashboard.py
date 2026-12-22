@@ -352,6 +352,31 @@ def test_plotly_theme_and_figure_layouts() -> None:
     assert fig.layout.title.text == "Test Plot"
 
 
+def test_atlas_map_draws_every_cell_even_when_filtered() -> None:
+    """The heatmap must colour exactly the given cells, on an unbroken 0.25° grid."""
+    from datetime import date
+    from dashboard.components.rainfall_atlas import atlas_figure, atlas_rows
+
+    rows = atlas_rows(build_cell_selector_df().set_index("cell_id", drop=False), date(2023, 6, 25))
+    for subset in (rows, rows[rows.regime == "Rain-Shadow High-Volatility"], rows.iloc[[0]]):
+        heat = atlas_figure(subset, subset.index[0], show_rain=True).data[0]
+        assert np.isfinite(np.array(heat.z, dtype=float)).sum() == len(subset)
+        assert np.allclose(np.diff(heat.x), 0.25) and np.allclose(np.diff(heat.y), 0.25)
+
+
+def test_season_strip_has_one_stripe_per_day() -> None:
+    """15 May to 15 October is 154 days; a missing onset must be stated, not drawn."""
+    from datetime import date
+    from dashboard.components.rainfall_atlas import season_strip
+
+    for year in (2020, 2023):
+        series = get_cell_rainfall_series(15.75, 74.0, year)
+        html = season_strip(series, year, date(year, 6, 25), date(year, 6, 11), "Sindhudurg")
+        assert html.count("title=") == 154 and '<b class="onset"' in html
+    missing = season_strip(series, 2023, date(2023, 6, 25), None, "Sindhudurg")
+    assert "No confirmed onset" in missing and '<b class="onset"' not in missing
+
+
 # =========================================================================
 # 10. Dataset Preservation & Read-Only Integrity
 # =========================================================================

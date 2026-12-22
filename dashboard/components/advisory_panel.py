@@ -95,7 +95,7 @@ def render_advisory_panel(cell_id: str, year: int, *, show_heading: bool = True)
 def _render_advisory_report(report: AdvisoryReport) -> None:
     """Render a formatted advisory report."""
     state = report.advisory_state
-    state_color = ADVISORY_STATE_COLORS.get(state.value, "#9E9E9E")
+    state_color = ADVISORY_STATE_COLORS.get(state.value, "#5F6E79")
     regime = report.grid_cell.regime_kmeans
     regime_short = REGIME_SHORT_NAMES.get(regime, regime)
 
